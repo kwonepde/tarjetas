@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Propiedades | Sofía Barcos</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: #f4f4f4;
+    }
+    h1, #estado {
+      text-align: center;
+    }
+    .ficha {
+      background-color: white;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    .ficha img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      display: block;
+    }
+    .ficha h2 {
+      font-size: 18px;
+      margin: 12px 16px 4px;
+    }
+    .ficha p {
+      margin: 4px 16px;
+      color: #444;
+    }
+    .ficha a {
+      display: block;
+      background-color: #B40101;
+      color: white;
+      text-align: center;
+      text-decoration: none;
+      padding: 12px;
+      margin: 12px 16px 16px;
+      border-radius: 8px;
+    }
+        #filtros {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    #filtros select {
+      flex: 1;
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+  </style>
+</head>
+<body>
+  <a href="index.html" class="volver">← Volver</a>
+  <a id="volver" href="index.html">← Volver a la tarjeta</a>
+  <h1>Propiedades</h1>
+
+  <div id="filtros">
+    <select id="filtro-zona">
+      <option value="">Todas las zonas</option>
+    </select>
+    <select id="filtro-dorm">
+      <option value="0">Dormitorios</option>
+      <option value="1">1 o más</option>
+      <option value="2">2 o más</option>
+      <option value="3">3 o más</option>
+      <option value="4">4 o más</option>
+    </select>
+  </div>
+
+  <p id="estado">Cargando propiedades...</p>
+  <div id="lista"></div>
+
+  <script>
+    const URL_LISTA = 'https://script.google.com/macros/s/AKfycbzkztDTiiCJOhFTmb2U6jdDW5qoNBXifj7cT79h-kgFOAxWMM5i1HY6jfDHo0y6ZjIy/exec';
+    const id = new URLSearchParams(window.location.search).get('a');
+    let todas = [];
+    let agente = null;
+
+    function mostrar(propiedades) {
+      document.getElementById('estado').textContent =
+        propiedades.length + ' propiedades disponibles';
+
+      const primerNombre = agente.nombre.split(' ')[0];
+      let html = '';
+
+      propiedades.forEach(function (p) {
+        const op = p.operaciones[0] || {};
+        const precio = op.precio ? op.moneda + ' ' + op.precio.toLocaleString('es-UY') : 'Consultar';
+        const foto = p.fotos[0] || '';
+        const mensaje = 'Hola ' + primerNombre + ', me interesa la propiedad ' + p.codigo;
+        const whatsapp = 'https://wa.me/' + agente.whatsapp + '?text=' + encodeURIComponent(mensaje);
+
+        html += `
+          <div class="ficha">
+            <img src="${foto}" alt="${p.titulo}" loading="lazy">
+            <h2>${p.titulo}</h2>
+            <p>${p.tipo} · ${p.zona}</p>
+            <p><strong>${op.tipo || ''} ${precio}</strong></p>
+            <p>${p.dormitorios} dorm. · ${p.banos} baños · ${Number(p.m2)} m²</p>
+            <a href="${whatsapp}">Consultar por WhatsApp</a>
+          </div>
+        `;
+      });
+      document.getElementById('lista').innerHTML = html;
+    }
+
+    function cargarZonas() {
+      const zonas = [];
+      todas.forEach(function (p) {
+        if (p.zona && zonas.indexOf(p.zona) === -1) zonas.push(p.zona);
+      });
+      zonas.sort();
+
+      const menu = document.getElementById('filtro-zona');
+      zonas.forEach(function (z) {
+        menu.innerHTML += `<option value="${z}">${z}</option>`;
+      });
+    }
+
+    function filtrar() {
+      const zona = document.getElementById('filtro-zona').value;
+      const dorm = Number(document.getElementById('filtro-dorm').value);
+
+      const resultado = todas.filter(function (p) {
+        const zonaOk = zona === '' || p.zona === zona;
+        const dormOk = p.dormitorios >= dorm;
+        return zonaOk && dormOk;
+      });
+      mostrar(resultado);
+    }
+
+    document.getElementById('filtro-zona').addEventListener('change', filtrar);
+    document.getElementById('filtro-dorm').addEventListener('change', filtrar);
+    document.getElementById('volver').href = 'index.html?a=' + id;
+
+    fetch(URL_LISTA)
+      .then(function (respuesta) { return respuesta.json(); })
+      .then(function (datos) {
+        agente = datos.agentes[id];
+        if (!agente) {
+          document.getElementById('estado').textContent = 'No encontramos esta tarjeta.';
+          return;
+        }
+        todas = datos.propiedades;
+        cargarZonas();
+        mostrar(todas);
+      })
+      .catch(function (error) {
+        document.getElementById('estado').textContent = 'No se pudieron cargar las propiedades.';
+        console.log(error);
+      });
+  </script>
+
+  </body>
+</html>

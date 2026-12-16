@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KW ONE PDE</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      max-width: 400px;
+      margin: 0 auto;
+      padding: 30px 20px;
+    }
+    img {
+      width: 150px;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+    a {
+      display: block;
+      background-color: #B40101;
+      color: white;
+      text-decoration: none;
+      padding: 14px;
+      margin: 10px 0;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <p id="estado">Cargando...</p>
+  <div id="tarjeta"></div>
+
+  <script>
+    const URL_LISTA = 'https://script.google.com/macros/s/AKfycbzkztDTiiCJOhFTmb2U6jdDW5qoNBXifj7cT79h-kgFOAxWMM5i1HY6jfDHo0y6ZjIy/exec';
+    const id = new URLSearchParams(window.location.search).get('a');
+
+    function crearVcard(ag) {
+      const partes = ag.nombre.split(' ');
+      const nombre = partes[0];
+      const apellido = partes.slice(1).join(' ');
+      return [
+        'BEGIN:VCARD',
+        'VERSION:3.0',
+        'N:' + apellido + ';' + nombre + ';;;',
+        'FN:' + ag.nombre,
+        'ORG:KW ONE PDE',
+        'TITLE:' + ag.cargo,
+        'TEL;TYPE=CELL:+' + ag.whatsapp,
+        'EMAIL:' + ag.email,
+        'END:VCARD'
+      ].join('\r\n');
+    }
+
+    function mostrarTarjeta(ag) {
+      document.title = ag.nombre + ' | KW ONE PDE';
+
+      let html = `
+        <img src="fotos/${ag.foto}" alt="Foto de ${ag.nombre}">
+        <h1>${ag.nombre}</h1>
+        <p>${ag.cargo} · KW ONE PDE</p>
+        <a href="https://wa.me/${ag.whatsapp}">WhatsApp</a>
+        <a href="propiedades.html?a=${ag.id}">Ver propiedades</a>
+        <a id="guardar" href="#">Guardar contacto</a>
+        <a href="tel:+${ag.whatsapp}">Llamar</a>
+      `;
+      if (ag.instagram) html += `<a href="https://instagram.com/${ag.instagram}">Instagram</a>`;
+      if (ag.web_kw) html += `<a href="${ag.web_kw}">Mi web KW</a>`;
+
+      document.getElementById('tarjeta').innerHTML = html;
+
+      const archivo = new Blob([crearVcard(ag)], { type: 'text/vcard' });
+      const boton = document.getElementById('guardar');
+      boton.href = URL.createObjectURL(archivo);
+      boton.download = ag.id + '.vcf';
+    }
+
+    fetch(URL_LISTA)
+      .then(function (respuesta) { return respuesta.json(); })
+      .then(function (datos) {
+        const agente = datos.agentes[id];
+        if (!agente) {
+          document.getElementById('estado').textContent = 'No encontramos esta tarjeta.';
+          return;
+        }
+        document.getElementById('estado').remove();
+        mostrarTarjeta(agente);
+      })
+      .catch(function (error) {
+        document.getElementById('estado').textContent = 'No se pudo cargar la tarjeta.';
+        console.log(error);
+      });
+  </script>
+</body>
+</html>
